@@ -1,10 +1,15 @@
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddDbContext<DeviceStatusContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("DeviceStatus")));
 
 var app = builder.Build();
+
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -23,9 +28,20 @@ var computers = new List<Computer>
     new Computer { Name = "PC05", Status = ComputerStatus.Offline, MacAddress = "00:2E:2A:3D:4A:5E", Manufacturer = "HP", Model = "High Tower", LastSeen = new DateTime(2026, 11, 20)},
 };
 
-app.MapGet("/computers/{name}", (string name) =>
+using (var scope = app.Services.CreateScope())
 {
-    var pc = computers.Find(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+    var db = scope.ServiceProvider.GetRequiredService<DeviceStatusContext>();
+    db.Database.Migrate();
+    if (!db.Computers.Any())
+    {
+        db.Computers.AddRange(computers);
+        db.SaveChanges();
+    }
+}
+
+app.MapGet("/computers/{name}", async (string name, DeviceStatusContext db) =>
+{
+    var pc = await db.Computers.FirstOrDefaultAsync(p => p.Name == name);
     if (pc is null)
     {
         return Results.NotFound();
@@ -33,11 +49,11 @@ app.MapGet("/computers/{name}", (string name) =>
     return Results.Ok(pc);
 });
 
-app.MapGet("/computers", (string? status) =>
+app.MapGet("/computers", async (string? status, DeviceStatusContext db) =>
 {
     if (status is null)
     {
-        return Results.Ok(computers);
+        return Results.Ok(await db.Computers.ToListAsync());
     }
     var statuses = Enum.GetNames<ComputerStatus>();
     if (!statuses.Contains(status, StringComparer.OrdinalIgnoreCase))
@@ -45,7 +61,7 @@ app.MapGet("/computers", (string? status) =>
         return Results.BadRequest($"Invalid status. Valid values: {string.Join(", ", statuses)}");
     }
     var statusValue = Enum.Parse<ComputerStatus>(status, true);
-    return Results.Ok(computers.Where(pc => pc.Status == statusValue).ToList());
+    return Results.Ok(await db.Computers.Where(pc => pc.Status == statusValue).ToListAsync());
 });
 
 app.MapGet("/hello", () => "DeviceStatus API is running").WithName("hello");

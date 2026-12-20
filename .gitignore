@@ -481,4 +481,8 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
+# Local files: Claude notes and SQLite databases
 CLAUDE.md
+*.db
+*.db-shm
+*.db-wal

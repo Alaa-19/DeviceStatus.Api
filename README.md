@@ -3,8 +3,9 @@
 A small ASP.NET Core minimal API that lists company PCs and their status, so
 IT support can see at a glance which machines are online, offline or in repair.
 
-This is a learning project. It uses invented sample data kept in memory, so
-changes are not saved and every restart starts from the same five PCs.
+This is a learning project. The computers are stored in a SQLite database,
+which is created and filled with five invented sample PCs the first time the
+API starts.
 
 ## Endpoints
 
@@ -27,6 +28,7 @@ changes are not saved and every restart starts from the same five PCs.
 ```json
 [
   {
+    "id": 2,
     "name": "PC02",
     "status": "Offline",
     "macAddress": "00:1B:2B:3C:4D:5E",
@@ -54,15 +56,20 @@ The real response contains every offline PC; this example shows one.
 
 Press `Ctrl+C` in the terminal to stop it.
 
+No database setup is needed. On startup, the API applies any missing
+Entity Framework Core migrations, which creates `devicestatus.db` in the
+project folder, and adds the sample PCs if the table is empty. To start again
+from the sample data, stop the API and delete `devicestatus.db`.
+
 ## Built with
 
 - C# and ASP.NET Core minimal APIs on .NET 10
+- SQLite with Entity Framework Core 10 (migrations in the `Migrations` folder)
 
 ## Next steps
 
 Planned for later stages:
 
-- Store the computers in a database
 - Add automated tests
 - Build a React dashboard that shows the statuses
 - Add login, so only authorised users can see the data
