@@ -9,11 +9,9 @@ public sealed class ComputerStatusTests
         // Arrange
         int actual;
         int expected = 1;
-        
         // Act
         actual = (int)ComputerStatus.Offline;
-
         // Assert
         Assert.AreEqual(expected, actual, "Offline is stored as 1 in the database; changing it corrupts existing rows.");
     }
-} 
+}

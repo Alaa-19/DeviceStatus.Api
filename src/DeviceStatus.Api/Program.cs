@@ -55,13 +55,13 @@ app.MapGet("/computers", async (string? status, DeviceStatusContext db) =>
     {
         return Results.Ok(await db.Computers.ToListAsync());
     }
-    var statuses = Enum.GetNames<ComputerStatus>();
-    if (!statuses.Contains(status, StringComparer.OrdinalIgnoreCase))
+    var statusParsed = ComputerStatusParser.ParseOrNull(status);
+    if (statusParsed is null)
     {
+        var statuses = Enum.GetNames<ComputerStatus>();
         return Results.BadRequest($"Invalid status. Valid values: {string.Join(", ", statuses)}");
-    }
-    var statusValue = Enum.Parse<ComputerStatus>(status, true);
-    return Results.Ok(await db.Computers.Where(pc => pc.Status == statusValue).ToListAsync());
+    } 
+    return Results.Ok(await db.Computers.Where(pc => pc.Status == statusParsed).ToListAsync());
 });
 
 app.MapGet("/hello", () => "DeviceStatus API is running").WithName("hello");
